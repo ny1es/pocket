@@ -13,8 +13,17 @@
     const s = document.createElement('style'); s.textContent = a.css; document.head.append(s); document.body.innerHTML = a.html;
     for (const j of a.js) { const e = document.createElement('script'); e.async = false; e.src = URL.createObjectURL(new Blob([j], { type: 'text/javascript' })); document.body.append(e); }
   };
-  const saved = localStorage.getItem(K);
-  if (saved) try { return run(await open(Uint8Array.from(atob(saved), c => c.charCodeAt(0)))); } catch (e) {}
+  /* A private setup link is #k<key>.<data>. The part after # never leaves the device. */
+  const m = /^#k([\w-]{43})\.([\w-]+)$/.exec(location.hash), saved = localStorage.getItem(K);
+  if (!m) document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="manifest.json">');
+  const start = a => { if (m) { window.POCKET_SEED = m[2]; history.replaceState(null, '', location.pathname); } run(a); };
+  if (saved) try { return start(await open(Uint8Array.from(atob(saved), c => c.charCodeAt(0)))); } catch (e) {}
+  if (m) try {
+    const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/'), a = await open(Uint8Array.from(atob(b64), c => c.charCodeAt(0))), go = () => { localStorage.setItem(K, b64); start(a); };
+    if (!/iPhone|iPad/.test(navigator.userAgent) || /FxiOS|CriOS|EdgiOS/.test(navigator.userAgent) || navigator.standalone) return go();
+    $('lock').hidden = false; $('lock').innerHTML = '<p><b>Add this to your Home Screen</b></p><p>Tap Share, then Add to Home Screen, then Add. Open Pocket from its new icon and everything will be ready.</p><button type="button" id="here">Use it in this browser instead</button>';
+    $('here').onclick = () => { $('lock').remove(); go(); }; return;
+  } catch (e) { $('pm').textContent = 'The setup link is damaged. Use your passcode instead.'; }
   $('lock').hidden = false;
   $('lock').onsubmit = async ev => {
     ev.preventDefault(); $('pm').textContent = 'Checking\u2026';
